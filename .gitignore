@@ -1,0 +1,20 @@
+# Build artifacts
+c_monitor/traffic_monitor
+c_monitor/*.o
+
+# Runtime data
+data/traffic.json
+
+# Python
+__pycache__/
+*.pyc
+
+# Local / private tooling
+docs/_build_ac2100_in_wsl.sh
+
+# Course materials (not part of the project)
+*.pdf
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenWrt Network Manager</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="shell-bg"></div>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="sidebar-top">
+                <div class="brand">
+                    <div class="brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 64 64" fill="none">
+                            <defs>
+                                <linearGradient id="brandGradient" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+                                    <stop stop-color="#6E8CFF"></stop>
+                                    <stop offset="1" stop-color="#35C7FF"></stop>
+                                </linearGradient>
+                            </defs>
+                            <rect x="8" y="8" width="48" height="48" rx="18" fill="url(#brandGradient)"></rect>
+                            <path d="M18 40C24 31 31 24 42 20" stroke="white" stroke-width="3.2" stroke-linecap="round"></path>
+                            <circle cx="19" cy="40" r="3.5" fill="white"></circle>
+                            <circle cx="31.5" cy="28.5" r="3" fill="white"></circle>
+                            <circle cx="43.5" cy="20.5" r="2.8" fill="white"></circle>
+                            <path d="M18 18h8v12h-8z" fill="rgba(255,255,255,0.86)"></path>
+                            <path d="M29 14h8v16h-8z" fill="rgba(255,255,255,0.62)"></path>
+                            <path d="M40 21h8v9h-8z" fill="rgba(255,255,255,0.92)"></path>
+                        </svg>
+                    </div>
+                    <div class="brand-copy">
+                        <span class="brand-chip">OWMS</span>
+                        <h1>OpenWrt Network Manager</h1>
+                        <p>网络观测与策略控制</p>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-item active" data-page="dashboard">
+                    <span class="nav-index">01</span>
+                    <span class="nav-label">
+                        <strong>总览</strong>
+                        <small>核心状态</small>
+                    </span>
+                </button>
+                <button class="nav-item" data-page="traffic">
+                    <span class="nav-index">02</span>
+                    <span class="nav-label">
+                        <strong>流量监控</strong>
+                        <small>明细与排行</small>
+                    </span>
+                </button>
+                <button class="nav-item" data-page="connections">
+                    <span class="nav-index">03</span>
+                    <span class="nav-label">
+                        <strong>连接分析</strong>
+                        <small>实时连接</small>
+                    </span>
+                </button>
+                <button class="nav-item" data-page="firewall">
+                    <span class="nav-index">04</span>
+                    <span class="nav-label">
+                        <strong>防火墙</strong>
+                        <small>规则管理</small>
+                    </span>
+                </button>
+                <button class="nav-item" data-page="history">
+                    <span class="nav-index">05</span>
+                    <span class="nav-label">
+                        <strong>历史记录</strong>
+                        <small>操作留痕</small>
+                    </span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="status-card">
+                    <span class="status-dot"></span>
+                    <div>
+                        <span class="status-title">系统状态</span>
+                        <strong class="status-value" id="system-status">运行中</strong>
+                    </div>
+                </div>
+                <div class="status-meta" id="host-name">OpenWrt Host</div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div class="page-summary">
+                    <span class="summary-kicker">OpenWrt Monitor System</span>
+                    <h2>统一查看网络状态、连接变化与策略执行</h2>
+                </div>
+                <div class="topbar-side">
+                    <div class="top-metrics">
+                        <div class="top-metric">
+                            <span>系统时间</span>
+                            <strong id="sys-time">--</strong>
+                        </div>
+                        <div class="top-metric">
+                            <span>运行时间</span>
+                            <strong id="uptime">--</strong>
+                        </div>
+                        <div class="top-metric">
+                            <span>监控接口</span>
+                            <strong id="monitor-iface">br-lan</strong>
+                        </div>
+                    </div>
+                    <div class="top-actions">
+                        <button class="icon-button" id="btn-theme" title="切换主题">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M21 12.79A9 9 0 1 1 11.21 3A7 7 0 0 0 21 12.79z"></path>
+                            </svg>
+                        </button>
+                        <button class="icon-button" id="btn-fullscreen" title="全屏">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+                                <path d="M16 3h3a2 2 0 0 1 2 2v3"></path>
+                                <path d="M8 21H5a2 2 0 0 1-2-2v-3"></path>
+                                <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <section class="page active" id="page-dashboard">
+                <div class="hero-panel card">
+                    <div class="hero-copy">
+                        <div class="eyebrow">品牌概览</div>
+                        <h1>更清晰地看见网络行为</h1>
+                        <p>以更紧凑的品牌化布局展示流量、主机、连接与规则状态，减少视觉重复，让监控界面更有独立识别度。</p>
+                    </div>
+                    <div class="hero-controls">
+                        <select class="select" id="chart-range">
+                            <option value="30">实时</option>
+                            <option value="60">近 1 分钟</option>
+                            <option value="180">近 3 分钟</option>
+                        </select>
+                        <button class="btn btn-secondary" id="btn-refresh-chart">刷新图表</button>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <article class="stat-card">
+                        <span class="stat-label">记录总数</span>
+                        <strong class="stat-value" id="stat-records">0</strong>
+                        <span class="stat-desc">当前流量条目</span>
+                    </article>
+                    <article class="stat-card">
+                        <span class="stat-label">总吞吐</span>
+                        <strong class="stat-value" id="stat-throughput">0 B/s</strong>
+                        <span class="stat-desc">平均速率汇总</span>
+                    </article>
+                    <article class="stat-card">
+                        <span class="stat-label">活跃主机</span>
+                        <strong class="stat-value" id="stat-hosts">0</strong>
+                        <span class="stat-desc">源地址去重</span>
+                    </article>
+                    <article class="stat-card">
+                        <span class="stat-label">规则数量</span>
+                        <strong class="stat-value" id="stat-rules">0</strong>
+                        <span class="stat-desc">当前实验规则</span>
+                    </article>
+                </div>
+
+                <div class="dashboard-grid">
+                    <section class="card traffic-card">
+                        <div class="card-head">
+                            <div>
+                                <h3>流量趋势</h3>
+                                <p>实时流量变化</p>
+                            </div>
+                            <div class="legend">
+                                <span><i class="legend-dot upload"></i>上传估算</span>
+                                <span><i class="legend-dot download"></i>下载估算</span>
+                            </div>
+                        </div>
+                        <div class="chart-box">
+                            <canvas id="traffic-chart"></canvas>
+                        </div>
+                    </section>
+
+                    <section class="card ranking-card">
+                        <div class="card-head">
+                            <div>
+                                <h3>主机排行</h3>
+                                <p>按累计流量排序</p>
+                            </div>
+                        </div>
+                        <div class="rank-list" id="rank-list"></div>
+                        <div class="empty" id="rank-empty">暂无主机数据</div>
+                    </section>
+
+                    <section class="card heatmap-card">
+                        <div class="card-head">
+                            <div>
+                                <h3>热力图</h3>
+                                <p>主机通信聚合</p>
+                            </div>
+                            <span class="live-badge">实时</span>
+                        </div>
+                        <div class="heatmap-box" id="heatmap-grid"></div>
+                        <div class="heatmap-scale">
+                            <span>低</span>
+                            <div class="scale-bar"></div>
+                            <span>高</span>
+                        </div>
+                    </section>
+
+                    <section class="card connections-card">
+                        <div class="card-head">
+                            <div>
+                                <h3>实时连接</h3>
+                                <p>最近连接记录</p>
+                            </div>
+                            <button class="link-button" onclick="switchPage('connections')">查看全部</button>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="table" id="conn-table">
+                                <thead>
+                                    <tr>
+                                        <th>时间</th>
+                                        <th>源 IP</th>
+                                        <th>目的 IP</th>
+                                        <th>协议</th>
+                                        <th>端口</th>
+                                        <th>流量</th>
+                                        <th>状态</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                            <div class="empty" id="conn-empty">暂无连接数据</div>
+                        </div>
+                    </section>
+
+                    <section class="card action-card">
+                        <div class="card-head">
+                            <div>
+                                <h3>快捷操作</h3>
+                                <p>常用规则管理</p>
+                            </div>
+                        </div>
+                        <div class="quick-grid">
+                            <button class="quick-card" id="qa-clear">
+                                <strong>清空规则</strong>
+                                <span>删除当前实验规则</span>
+                            </button>
+                            <button class="quick-card" id="qa-export">
+                                <strong>导出规则</strong>
+                                <span>导出为 JSON 文件</span>
+                            </button>
+                            <button class="quick-card" id="qa-import">
+                                <strong>导入规则</strong>
+                                <span>从备份恢复配置</span>
+                            </button>
+                            <button class="quick-card" id="qa-reload">
+                                <strong>刷新展示</strong>
+                                <span>同步当前规则状态</span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="card firewall-card">
+                        <div class="card-head">
+                            <div class="tab-bar">
+                                <button class="tab-btn active" data-tab="tab-add-rule">添加规则</button>
+                                <button class="tab-btn" data-tab="tab-fw-log">执行日志</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="tab-pane active" id="tab-add-rule">
+                                <h4>防火墙规则</h4>
+                                <form id="firewall-form" class="fw-form">
+                                    <div class="form-grid">
+                                        <label class="field">
+                                            <span>协议类型</span>
+                                            <select id="protocol">
+                                                <option value="tcp">TCP</option>
+                                                <option value="udp">UDP</option>
+                                                <option value="icmp">ICMP</option>
+                                            </select>
+                                        </label>
+                                        <label class="field">
+                                            <span>源地址</span>
+                                            <input id="src-ip" type="text" placeholder="如 192.168.1.100" required>
+                                        </label>
+                                        <label class="field">
+                                            <span>目的地址</span>
+                                            <input id="dst-ip" type="text" placeholder="如 8.8.8.8" required>
+                                        </label>
+                                        <label class="field">
+                                            <span>源端口</span>
+                                            <input id="src-port" type="text" placeholder="可选">
+                                        </label>
+                                        <label class="field">
+                                            <span>目的端口</span>
+                                            <input id="port" type="text" placeholder="如 80">
+                                        </label>
+                                        <label class="field">
+                                            <span>动作</span>
+                                            <select id="action">
+                                                <option value="accept">ACCEPT</option>
+                                                <option value="reject">REJECT</option>
+                                                <option value="drop">DROP</option>
+                                            </select>
+                                        </label>
+                                    </div>
+                                    <div class="rule-tips">
+                                        <span>ACCEPT：允许流量通过</span>
+                                        <span>DROP：直接丢弃，不返回响应</span>
+                                        <span>REJECT：拒绝并返回错误提示</span>
+                                    </div>
+                                    <div class="form-actions">
+                                        <button type="submit" class="btn btn-primary">添加规则</button>
+                                        <button type="reset" class="btn btn-secondary">重置</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="tab-pane" id="tab-fw-log">
+                                <h4>执行日志</h4>
+                                <div class="terminal" id="exec-log">
+                                    <div class="term-line term-info">等待操作...</div>
+                                </div>
+                                <div class="terminal-actions">
+                                    <span class="status-chip success" id="exec-status">运行成功</span>
+                                    <button class="btn btn-secondary btn-small" id="btn-clear-log">清空日志</button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="card history-card">
+                        <div class="card-head">
+                            <div>
+                                <h3>操作历史</h3>
+                                <p>最近的规则变更</p>
+                            </div>
+                            <button class="link-button" onclick="switchPage('history')">查看全部</button>
+                        </div>
+                        <div class="timeline" id="op-timeline"></div>
+                        <div class="empty" id="timeline-empty">暂无记录</div>
+                    </section>
+                </div>
+            </section>
+
+            <section class="page" id="page-traffic">
+                <div class="page-head">
+                    <h1>流量监控</h1>
+                    <p>完整流量明细</p>
+                </div>
+                <section class="card">
+                    <div class="card-head">
+                        <div>
+                            <h3>流量数据</h3>
+                            <p>更新于 <span id="traffic-update-time">--</span>，共 <span id="traffic-record-count">0</span> 条</p>
+                        </div>
+                        <span class="live-badge">自动刷新</span>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="table" id="traffic-table">
+                            <thead>
+                                <tr>
+                                    <th>源 IP</th>
+                                    <th>目的 IP</th>
+                                    <th>累计流量</th>
+                                    <th>峰值速率</th>
+                                    <th>平均速率</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                        <div class="empty" id="traffic-empty">暂无流量数据</div>
+                    </div>
+                </section>
+            </section>
+
+            <section class="page" id="page-connections">
+                <div class="page-head">
+                    <h1>连接分析</h1>
+                    <p>全部连接详情</p>
+                </div>
+                <section class="card">
+                    <div class="card-head">
+                        <div>
+                            <h3>连接详情</h3>
+                            <p>按采样周期刷新</p>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="table" id="detail-conn-table">
+                            <thead>
+                                <tr>
+                                    <th>时间</th>
+                                    <th>源 IP</th>
+                                    <th>目的 IP</th>
+                                    <th>协议</th>
+                                    <th>端口</th>
+                                    <th>流量</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                        <div class="empty" id="detail-conn-empty">暂无连接数据</div>
+                    </div>
+                </section>
+            </section>
+
+            <section class="page" id="page-firewall">
+                <div class="page-head">
+                    <h1>防火墙</h1>
+                    <p>规则配置与管理</p>
+                </div>
+                <div class="firewall-layout">
+                    <section class="card">
+                        <div class="card-head">
+                            <div>
+                                <h3>添加规则</h3>
+                                <p>完整规则表单</p>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <form id="firewall-form-full" class="fw-form">
+                                <div class="form-grid">
+                                    <label class="field">
+                                        <span>协议类型</span>
+                                        <select id="protocol-full">
+                                            <option value="tcp">TCP</option>
+                                            <option value="udp">UDP</option>
+                                            <option value="icmp">ICMP</option>
+                                        </select>
+                                    </label>
+                                    <label class="field">
+                                        <span>源地址</span>
+                                        <input id="src-ip-full" type="text" placeholder="如 192.168.1.100" required>
+                                    </label>
+                                    <label class="field">
+                                        <span>目的地址</span>
+                                        <input id="dst-ip-full" type="text" placeholder="如 8.8.8.8" required>
+                                    </label>
+                                    <label class="field">
+                                        <span>源端口</span>
+                                        <input id="src-port-full" type="text" placeholder="可选">
+                                    </label>
+                                    <label class="field">
+                                        <span>目的端口</span>
+                                        <input id="port-full" type="text" placeholder="ICMP 可留空">
+                                    </label>
+                                    <label class="field">
+                                        <span>动作</span>
+                                        <select id="action-full">
+                                            <option value="accept">ACCEPT</option>
+                                            <option value="reject">REJECT</option>
+                                            <option value="drop">DROP</option>
+                                        </select>
+                                    </label>
+                                </div>
+                                <div class="rule-tips">
+                                    <span>仅操作实验规则，不影响系统默认规则。</span>
+                                    <span>建议优先使用 DROP 或 REJECT 进行测试。</span>
+                                </div>
+                                <div class="form-actions">
+                                    <button type="submit" class="btn btn-primary">添加规则</button>
+                                    <button type="reset" class="btn btn-secondary">重置</button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+
+                    <section class="card">
+                        <div class="card-head">
+                            <div>
+                                <h3>执行日志</h3>
+                                <p>规则执行结果</p>
+                            </div>
+                            <span class="status-chip success" id="exec-status-full">运行成功</span>
+                        </div>
+                        <div class="terminal large" id="exec-log-full">
+                            <div class="term-line term-info">等待操作...</div>
+                        </div>
+                    </section>
+                </div>
+
+                <section class="card">
+                    <div class="card-head">
+                        <div>
+                            <h3>规则列表</h3>
+                            <p>当前共有 <span id="rule-count-label">0</span> 条实验规则</p>
+                        </div>
+                        <div class="inline-actions">
+                            <button class="btn btn-secondary btn-small" id="btn-refresh">刷新</button>
+                            <button class="btn btn-danger btn-small" id="btn-clear">清空</button>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="table" id="rules-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>动作</th>
+                                    <th>协议</th>
+                                    <th>源地址</th>
+                                    <th>目的地址</th>
+                                    <th>端口</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                        <div class="empty" id="rules-empty">暂无规则</div>
+                    </div>
+                </section>
+            </section>
+
+            <section class="page" id="page-history">
+                <div class="page-head">
+                    <h1>历史记录</h1>
+                    <p>完整操作时间线</p>
+                </div>
+                <section class="card">
+                    <div class="card-head">
+                        <div>
+                            <h3>操作记录</h3>
+                            <p>规则管理动作留痕</p>
+                        </div>
+                    </div>
+                    <div class="timeline" id="full-timeline"></div>
+                    <div class="empty" id="full-timeline-empty">暂无记录</div>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+    <script src="app.js"></script>
+</body>
+</html>
